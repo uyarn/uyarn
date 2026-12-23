@@ -10,7 +10,9 @@ export default () => {
 
   return (
     <div className={Style.pageAbout}>
-      <p className={Style.pageAboutName}>{printedStr.length ? printedStr : '\u2000'}</p>
+      <h1 className={Style.pageAboutName} aria-label="Uyarn">
+        {printedStr || '·'}
+      </h1>
       <p>
         <City10Icon className={Style.prefixIcon} />
         {currentLang?.about.location}
@@ -22,11 +24,11 @@ export default () => {
       </p>
       <p>
         <WorkIcon className={Style.prefixIcon} />
-        {currentLang?.about.major.join('/')}
+        {currentLang?.about.major.join(' · ')}
       </p>
       <p>
         <TagIcon className={Style.prefixIcon} />
-        {currentLang?.about.tags.join('/')}
+        {currentLang?.about.tags.join(' · ')}
         <SmileIcon />
       </p>
     </div>

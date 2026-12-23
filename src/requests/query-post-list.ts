@@ -1,31 +1,25 @@
 import useSWR from 'swr';
 import { HOST } from './constants';
+import fetchJson from './fetch-json';
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
-
-type postListType = Array<{
+type Post = {
+  id: string;
+  cover?: { file?: { url: string }; external?: { url: string } };
   properties: {
-    PostDate: {
-      date: {
-        start: string;
-        end?: string;
-        timezone?: string;
-      };
-    };
-  };
-}>;
-const usePostList = () => {
-  const { data, error, isLoading } = useSWR<postListType>(`${HOST}/post-list`, fetcher, {
-    suspense: true,
-  });
-
-  return {
-    data: data?.sort(
-      (a, b) =>
-        new Date(b.properties.PostDate.date.start).getTime() - new Date(a.properties.PostDate.date.start).getTime(),
-    ),
-    error,
-    isLoading,
+    PostDate?: { date?: { start: string } };
+    Name?: { title: { plain_text: string }[] };
+    Tags?: { multi_select: { name: string; color: string }[] };
   };
 };
-export default usePostList;
+
+async function fetchPosts(url: string): Promise<Post[]> {
+  const posts = await fetchJson(url);
+  if (!Array.isArray(posts)) throw new Error('Invalid post list');
+  return posts.sort((a, b) =>
+    (b.properties.PostDate?.date?.start ?? '').localeCompare(a.properties.PostDate?.date?.start ?? ''),
+  );
+}
+
+export default function usePostList() {
+  return useSWR(`${HOST}/post-list`, fetchPosts, { shouldRetryOnError: false });
+}

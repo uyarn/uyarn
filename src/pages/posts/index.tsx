@@ -1,69 +1,54 @@
 import React, { useContext } from 'react';
-import { Card, Image, Loading, Tag } from 'tdesign-react';
-import { useLinkClickHandler } from 'react-router-dom';
+import { Image } from 'tdesign-react';
+import { ChevronRightIcon } from 'tdesign-icons-react';
+import { Link } from 'react-router-dom';
 
-import queryPostList from '@/requests/query-post-list';
+import usePostList from '@/requests/query-post-list';
 import RootContext from '@/layouts/rootContext';
-import Style from './index.module.css';
+import PageState from '@/layouts/PageState';
+import styles from './index.module.css';
 
 export default () => {
-  const { data: postList } = queryPostList();
+  const { data, error, isLoading, mutate } = usePostList();
   const { currentLang } = useContext(RootContext);
-  return (
-    <div className={Style.pagePosts}>
-      {postList.map((post: Record<string, any>, index: number) => (
-        <Card
-          key={index}
-          bordered={false}
-          theme="poster2"
-          style={{ width: '320px' }}
-          cover={
-            <Image
-              src={post.cover?.file?.url || post.cover?.external?.url}
-              style={{ width: '320px', height: '180px' }}
-              lazy
-              loading={
-                <Loading
-                  delay={0}
-                  indicator
-                  inheritColor={false}
-                  loading
-                  preventScrollThrough
-                  showOverlay
-                  size="small"
-                />
-              }
-              key={index}
-            />
-          }
-        >
-          <div style={{ textAlign: 'left' }}>
-            {post.properties?.Tags.multi_select.map((tag: { name: string; color: string }, idx: number) => (
-              <Tag
-                key={idx}
-                style={{
-                  backgroundColor: tag.color,
-                  margin: '0 var(--td-comp-margin-xs)',
-                  color: 'var(--td-text-color-primary)',
-                }}
-              >
-                {tag.name}
-              </Tag>
-            ))}
+  const { posts } = currentLang;
 
-            <h3>{post.properties?.Name?.title[0]?.plain_text}</h3>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <p>{post.properties?.PostDate?.date?.start}</p>
-              <p
-                style={{ textAlign: 'right', cursor: 'pointer' }}
-                onClick={useLinkClickHandler(`/posts/${post.id.replace(/-/g, '')}`)}
-              >
-                {currentLang.posts.viewDetail}
-              </p>
+  if (isLoading) return <PageState />;
+  if (error && !data) return <PageState message={posts.loadError} retry={() => mutate()} />;
+  if (!data?.length) return <PageState message={posts.empty} />;
+
+  return (
+    <div className={styles.pagePosts}>
+      {data.map(({ id, cover, properties }) => {
+        const src = cover?.file?.url || cover?.external?.url;
+        const date = properties.PostDate?.date?.start;
+        const tags = properties.Tags?.multi_select;
+        return (
+          <Link className={styles.card} key={id} to={`/posts/${id.replace(/-/g, '')}`}>
+            {src && <Image className={styles.cover} src={src} fit="cover" lazy alt="" />}
+            <div className={styles.body}>
+              {!!tags?.length && (
+                <div className={styles.tags}>
+                  {tags.map(({ name, color }) => (
+                    <span key={name}>
+                      <i style={{ backgroundColor: color }} />
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <h2>{properties.Name?.title.map((part) => part.plain_text).join('')}</h2>
+              <div className={styles.meta}>
+                <time dateTime={date}>{date}</time>
+                <span>
+                  {posts.viewDetail}
+                  <ChevronRightIcon />
+                </span>
+              </div>
             </div>
-          </div>
-        </Card>
-      ))}
+          </Link>
+        );
+      })}
     </div>
   );
 };

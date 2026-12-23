@@ -5,14 +5,60 @@ body,
   margin: 0;
 }
 
+html {
+  scroll-padding-top: 72px;
+}
+body {
+  background: var(--td-bg-color-page);
+}
+:root {
+  --accent-text: var(--td-brand-color-7);
+}
+:root[theme-mode='dark'] {
+  color-scheme: dark;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
 .t-layout__content {
   display: flex;
   justify-content: center;
   align-items: center;
+  min-width: 0;
 }
 
-@media only screen and (max-width: 600px) {
-  body {
-    background-color: lightblue;
-  }
+.t-layout .t-layout__footer {
+  color: var(--td-text-color-secondary);
+  padding: 16px 12px;
+  font-size: 12px;
+}
+
+.t-layout__footer p {
+  margin: 0;
+}
+
+.page-state {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 36px 16px;
+  font-size: 15px;
+  color: var(--td-text-color-secondary);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
 }

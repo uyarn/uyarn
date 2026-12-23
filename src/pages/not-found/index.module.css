@@ -1,7 +1,7 @@
 .page {
   position: relative;
   display: grid;
-  min-height: calc(100vh - 56px);
+  width: 100%; align-self: stretch;
   overflow: hidden;
   place-items: center;
   box-sizing: border-box;
@@ -44,7 +44,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 12px 0 4px;
+  margin: 12px 0 28px;
   font: 400 clamp(118px, 19vw, 220px)/.9 Georgia, 'Times New Roman', serif;
   letter-spacing: -.1em;
 }
@@ -57,7 +57,7 @@
 .coordinate { position: absolute; right: 30px; bottom: 24px; display: flex; gap: 18px; color: var(--td-text-color-placeholder); font: 9px/1 monospace; letter-spacing: .12em; }
 
 @media (max-width: 600px) {
-  .page { min-height: calc(100svh - 56px); padding: 36px 20px 72px; }
+  .page { padding: 36px 20px 72px; }
   .page::before,
   .page::after { width: 110vw; height: 110vw; right: -68vw; top: -34vw; }
   .content h1 { margin-top: 20px; font-size: clamp(108px, 42vw, 156px); }

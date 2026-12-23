@@ -1,152 +1,67 @@
-import React, { useContext, useMemo, useState, useEffect } from 'react';
-import { ImageViewer, Image, Space, Typography, Breadcrumb } from 'tdesign-react';
-import { BrowseIcon } from 'tdesign-icons-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { ImageViewer, Image } from 'tdesign-react';
+import { ChevronLeftIcon } from 'tdesign-icons-react';
+import { Link, useParams } from 'react-router-dom';
 
-import type { ImageViewerProps } from 'tdesign-react';
 import RootContext from '@/layouts/rootContext';
+import PageState from '@/layouts/PageState';
+import useAlbums from '@/requests/query-albums';
+import styles from '@/pages/albums/index.module.css';
 
 export default () => {
-  const { pathname } = useLocation();
-  const [albumType, setAlbumType] = useState('');
-  const albumName: string = useMemo(() => pathname.split('/').pop(), [pathname]) || '';
-  const [images, setImages] = useState<Array<any>>([]);
-  const [hasError, setHasError] = useState(false);
+  const { id = '' } = useParams();
   const { currentLang } = useContext(RootContext);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const getAlbums = async () => {
-      try {
-        const res = await fetch('https://1251590861-3vml8627u8.ap-shanghai.tencentscf.com/images');
-        if (!res.ok) {
-          throw new Error(`Failed to fetch albums: ${res.status}`);
-        }
-
-        const albums = await res.json();
-        const currentAlbum = Array.isArray(albums)
-          ? albums.find((album: any) => album.name.toLowerCase() === albumName.toLowerCase())
-          : undefined;
-        if (!currentAlbum?.children?.length) {
-          throw new Error(`Album not found: ${albumName}`);
-        }
-
-        const imgs = currentAlbum.children.map((v: any) => (v.type === 'file' ? v.originPath : v));
-        setAlbumType(currentAlbum.children[0].type);
-        setImages(imgs);
-      } catch {
-        setAlbumType('');
-        setImages([]);
-        setHasError(true);
-      }
-    };
-    getAlbums();
-  }, [albumName]);
+  const { albums } = currentLang;
+  const { data, isLoading, error, mutate } = useAlbums();
+  const album = data?.find(({ name }) => name.toLowerCase() === id.toLowerCase());
+  const items = album?.children ?? [];
+  const images = items.flatMap((item) => (item.type === 'file' && item.originPath ? [item.originPath] : []));
+  const folders = items.filter((item) => item.type === 'directory');
 
   return (
-    <Space direction="vertical" style={{ alignItems: 'center' }}>
-      <Breadcrumb style={{ margin: '16px 0' }}>
-        <Breadcrumb.BreadcrumbItem onClick={() => navigate('/albums')}>
-          {currentLang.albums.title}
-        </Breadcrumb.BreadcrumbItem>
-        <Breadcrumb.BreadcrumbItem>{albumName}</Breadcrumb.BreadcrumbItem>
-      </Breadcrumb>
-      {hasError && <Typography.Text theme="error">{currentLang.albums.contentLoadError}</Typography.Text>}
-      {albumType === 'file' ? (
-        <Space breakLine size={16} style={{ justifyContent: 'center' }}>
-          {images.map((imgSrc, index) => {
-            const trigger: ImageViewerProps['trigger'] = ({ open }) => {
-              const mask = (
-                <div
-                  style={{
-                    background: 'rgba(0,0,0,.6)',
-                    color: '#fff',
-                    height: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  onClick={() => open(index)}
-                >
-                  <span>
-                    <BrowseIcon size="16px" name={'browse'} />
-                  </span>
-                </div>
-              );
-
-              return (
-                <Image
-                  src={imgSrc}
-                  overlayContent={mask}
-                  overlayTrigger="hover"
-                  fit="contain"
-                  style={{
-                    width: 240,
-                    height: 240,
-                    border: '4px solid var(--td-bg-color-secondarycontainer)',
-                    borderRadius: 'var(--td-radius-medium)',
-                    backgroundColor: '#fff',
-                  }}
-                />
-              );
-            };
-
-            return <ImageViewer key={index} trigger={trigger} images={images} zIndex={10000} />;
-          })}
-        </Space>
-      ) : (
-        <Space breakLine size={16} style={{ justifyContent: 'center' }}>
-          {images.map((i, index) => {
-            const trigger: ImageViewerProps['trigger'] = ({ open }) => {
-              const mask = (
-                <div
-                  style={{
-                    background: 'rgba(0,0,0,.6)',
-                    color: '#fff',
-                    height: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  onClick={() => open()}
-                >
-                  <span>
-                    <BrowseIcon size="16px" name={'browse'} />
-                  </span>
-                </div>
-              );
-
-              return (
-                <Space direction="vertical" key={i.Preview} align="center">
-                  <Image
-                    alt={'test'}
-                    src={i.Preview}
-                    overlayContent={mask}
-                    overlayTrigger="hover"
-                    fit="contain"
-                    style={{
-                      width: 240,
-                      height: 240,
-                      border: '4px solid var(--td-bg-color-secondarycontainer)',
-                      borderRadius: 'var(--td-radius-medium)',
-                      backgroundColor: '#fff',
-                    }}
-                  />
-                  <Typography.Text>{i.name}</Typography.Text>
-                </Space>
-              );
-            };
-            return (
-              <ImageViewer
-                key={index}
-                trigger={trigger}
-                images={i.children.map((v: any) => v.originPath)}
-                zIndex={10000}
-              />
-            );
-          })}
-        </Space>
+    <div className={styles.detail}>
+      <div className={styles.heading}>
+        <Link className="back-link" to="/albums">
+          <ChevronLeftIcon />
+          {albums.title}
+        </Link>
+        <h1>{album?.name || id}</h1>
+      </div>
+      {isLoading && <PageState />}
+      {!isLoading && !album && (
+        <PageState message={albums.contentLoadError} retry={error ? () => mutate() : undefined} />
       )}
-    </Space>
+      {album && !items.length && <PageState message={albums.noPhotos} />}
+      <div className={styles.gallery}>
+        {!!images.length && (
+          <ImageViewer
+            images={images}
+            closeOnOverlay
+            trigger={({ open }) => (
+              <>
+                {images.map((src, index) => (
+                  <button type="button" key={src} className={styles.tile} onClick={() => open(index)}>
+                    <Image src={src} alt={`${album?.name} ${index + 1}`} fit="cover" lazy />
+                  </button>
+                ))}
+              </>
+            )}
+          />
+        )}
+        {folders.map((folder) => (
+          <ImageViewer
+            key={folder.name}
+            images={folder.children?.flatMap((file) => (file.originPath ? [file.originPath] : []))}
+            closeOnOverlay
+            trigger={({ open }) => (
+              <button type="button" className={styles.tile} disabled={!folder.children?.length} onClick={() => open()}>
+                <Image src={folder.Preview} alt="" fit="cover" lazy />
+                <span>{folder.name}</span>
+              </button>
+            )}
+          />
+        ))}
+      </div>
+    </div>
   );
 };

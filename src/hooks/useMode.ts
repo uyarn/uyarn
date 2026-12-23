@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 const THEME_MODE = 'theme-mode';
 
@@ -9,28 +9,17 @@ export enum EThemes {
 }
 
 function useMode() {
-  const [mode, setMode] = useState<EThemes | undefined>(undefined);
+  const [mode, setMode] = useState(() =>
+    localStorage.getItem(THEME_MODE) === EThemes.light ? EThemes.light : EThemes.dark,
+  );
 
-  useEffect(() => {
-    const preMode = (localStorage.getItem(THEME_MODE) as EThemes) || EThemes.dark;
-    if (preMode) {
-      setMode(preMode || EThemes.dark);
-      document.documentElement.setAttribute('theme-mode', preMode || EThemes.dark);
-    }
-  }, []);
-
-  useEffect(() => {
-    const newMode = mode || EThemes.dark;
-    document.documentElement.setAttribute('theme-mode', newMode);
-    localStorage.setItem(THEME_MODE, newMode);
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute(THEME_MODE, mode);
+    localStorage.setItem(THEME_MODE, mode);
   }, [mode]);
 
-  return {
-    mode,
-    setMode,
-  };
+  return { mode, setMode };
 }
 
 export default useMode;
-
 export type TModeType = ReturnType<typeof useMode>;

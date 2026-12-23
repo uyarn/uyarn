@@ -1,5 +1,5 @@
-import React, { useMemo, useContext } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { NotionRenderer } from 'react-notion-x';
 import { Code } from 'react-notion-x/build/third-party/code';
 import { Collection } from 'react-notion-x/build/third-party/collection';
@@ -7,7 +7,9 @@ import { Equation } from 'react-notion-x/build/third-party/equation';
 import { Modal } from 'react-notion-x/build/third-party/modal';
 import { Pdf } from 'react-notion-x/build/third-party/pdf';
 
-import queryPostDetail from '@/requests/query-post-detail';
+import { ChevronLeftIcon } from 'tdesign-icons-react';
+import PageState from '@/layouts/PageState';
+import usePostDetail from '@/requests/query-post-detail';
 import RootContext from '@/layouts/rootContext';
 import { EThemes } from '@/hooks/useMode';
 
@@ -17,26 +19,29 @@ import 'react-notion-x/src/styles.css';
 import 'prismjs/themes/prism-tomorrow.css';
 
 export default () => {
-  const { pathname } = useLocation();
+  const { id = '' } = useParams();
+  const { mode, currentLang } = useContext(RootContext);
+  const { data, error, isLoading, mutate } = usePostDetail(id);
 
-  const { mode } = useContext(RootContext);
-
-  const postId: string = useMemo(() => pathname.split('/').pop(), [pathname]) || '';
-  const data = queryPostDetail(postId);
-  return data ? (
+  return (
     <div className={Style.pagePostContent}>
-      <NotionRenderer
-        recordMap={data.data as any}
-        fullPage={true}
-        darkMode={mode === EThemes.dark}
-        components={{
-          Code,
-          Collection,
-          Equation,
-          Pdf,
-          Modal,
-        }}
-      />
+      <Link className="back-link" to="/posts">
+        <ChevronLeftIcon />
+        {currentLang.common.back}
+      </Link>
+      {isLoading && <PageState />}
+      {error && !data && !isLoading && (
+        <PageState message={currentLang.posts.contentLoadError} retry={() => mutate()} />
+      )}
+      {data && (
+        <NotionRenderer
+          recordMap={data}
+          fullPage
+          disableHeader
+          darkMode={mode === EThemes.dark}
+          components={{ Code, Collection, Equation, Pdf, Modal }}
+        />
+      )}
     </div>
-  ) : null;
+  );
 };

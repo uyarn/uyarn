@@ -1,8 +1,13 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Image, ImageViewer, Skeleton } from 'tdesign-react';
 
+import { CloseIcon } from 'tdesign-icons-react';
+import useSWR from 'swr';
+import PageState from '@/layouts/PageState';
+import useAlbums, { AlbumNode } from '@/requests/query-albums';
+import fetchJson from '@/requests/fetch-json';
 import RootContext from '@/layouts/rootContext';
 import { ELang } from '@/hooks/useLang';
 import { EThemes } from '@/hooks/useMode';
@@ -25,13 +30,9 @@ function pointOnEarth([lat, lng]: [number, number], radius = EARTH_RADIUS): THRE
 
 function northUpOrientation(coordinates: [number, number]): THREE.Quaternion {
   const forward = pointOnEarth(coordinates).normalize();
-  const north = new THREE.Vector3(0, 1, 0)
-    .sub(forward.clone().multiplyScalar(forward.y))
-    .normalize();
+  const north = new THREE.Vector3(0, 1, 0).sub(forward.clone().multiplyScalar(forward.y)).normalize();
   const right = north.clone().cross(forward).normalize();
-  return new THREE.Quaternion()
-    .setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, north, forward))
-    .invert();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, north, forward)).invert();
 }
 
 interface GlobeState {
@@ -43,14 +44,6 @@ interface GlobeState {
   controls: OrbitControls;
 }
 
-interface AlbumNode {
-  name: string;
-  type: string;
-  originPath?: string;
-  children?: AlbumNode[];
-}
-
-const ALBUMS_ENDPOINT = 'https://1251590861-3vml8627u8.ap-shanghai.tencentscf.com/images';
 const GEOCODING_ENDPOINT = 'https://geocoding-api.open-meteo.com/v1/search';
 
 function findAlbum(nodes: AlbumNode[], name: string): AlbumNode | undefined {
@@ -94,9 +87,7 @@ interface GeocodingResult {
 async function geocodeDestination(record: TripRecord): Promise<TripRecord> {
   try {
     const query = new URLSearchParams({ name: record.destination, count: '1', language: 'en', format: 'json' });
-    const response = await fetch(`${GEOCODING_ENDPOINT}?${query.toString()}`);
-    if (!response.ok) return record;
-    const data = await response.json() as { results?: GeocodingResult[] };
+    const data = (await fetchJson(`${GEOCODING_ENDPOINT}?${query.toString()}`)) as { results?: GeocodingResult[] };
     const location = data.results?.[0];
     if (typeof location?.latitude !== 'number' || typeof location.longitude !== 'number') return record;
     return {
@@ -124,6 +115,8 @@ const TripGlobe = ({
   resetVersion: number;
   onSelect: (index: number) => void;
 }) => {
+  const { currentLang } = useContext(RootContext);
+  const [unavailable, setUnavailable] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GlobeState | null>(null);
   const activeRef = useRef(active);
@@ -138,9 +131,15 @@ const TripGlobe = ({
     const scene = new THREE.Scene();
     const sceneActive = activeRef.current;
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-    camera.position.set(0, 0.15, sceneActive === null ? 7.4 : 5.25);
+    camera.position.set(0, 0.15, 7.4);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch {
+      setUnavailable(true);
+      return undefined;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -155,7 +154,7 @@ const TripGlobe = ({
     controls.maxDistance = 10;
     controls.rotateSpeed = 0.45;
     controls.zoomSpeed = 0.65;
-    controls.autoRotate = true;
+    controls.autoRotate = sceneActive === null && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.autoRotateSpeed = 0.28;
 
     const textureLoader = new THREE.TextureLoader();
@@ -166,7 +165,8 @@ const TripGlobe = ({
     const textures = [dayMap, normalMap, specularMap, cloudsMap];
     for (let textureIndex = 0; textureIndex < textures.length; textureIndex += 1) {
       const loadedTexture = textures[textureIndex];
-      loadedTexture.colorSpace = loadedTexture === normalMap || loadedTexture === specularMap ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+      loadedTexture.colorSpace =
+        loadedTexture === normalMap || loadedTexture === specularMap ? THREE.NoColorSpace : THREE.SRGBColorSpace;
       loadedTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     }
 
@@ -240,12 +240,17 @@ const TripGlobe = ({
       starPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
     }
     starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({
-      color: dark ? 0xffffff : 0x71859a,
-      size: dark ? 0.025 : 0.018,
-      transparent: true,
-      opacity: dark ? 0.72 : 0.24,
-    })));
+    scene.add(
+      new THREE.Points(
+        starGeometry,
+        new THREE.PointsMaterial({
+          color: dark ? 0xffffff : 0x71859a,
+          size: dark ? 0.025 : 0.018,
+          transparent: true,
+          opacity: dark ? 0.72 : 0.24,
+        }),
+      ),
+    );
 
     const pins: THREE.Mesh[] = [];
     const arcs: THREE.Line[] = [];
@@ -254,13 +259,23 @@ const TripGlobe = ({
       if (!trip.coordinates) return;
       const destination = pointOnEarth(trip.coordinates, EARTH_RADIUS * 1.018);
       const distance = origin.distanceTo(destination);
-      const midpoint = origin.clone().add(destination).multiplyScalar(0.5).normalize().multiplyScalar(EARTH_RADIUS + 0.18 + distance * 0.15);
+      const midpoint = origin
+        .clone()
+        .add(destination)
+        .multiplyScalar(0.5)
+        .normalize()
+        .multiplyScalar(EARTH_RADIUS + 0.18 + distance * 0.15);
       const curve = new THREE.QuadraticBezierCurve3(origin, midpoint, destination);
       const arc = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(curve.getPoints(72)),
-        new THREE.LineBasicMaterial({ color: 0xffbf36, transparent: true, opacity: index === sceneActive ? 0.95 : 0.28 }),
+        new THREE.LineBasicMaterial({
+          color: 0xffbf36,
+          transparent: true,
+          opacity: index === sceneActive ? 0.95 : 0.28,
+        }),
       );
       earthGroup.add(arc);
+      arc.userData.index = index;
       arcs.push(arc);
 
       const pin = new THREE.Mesh(
@@ -274,7 +289,13 @@ const TripGlobe = ({
 
       const halo = new THREE.Mesh(
         new THREE.RingGeometry(0.04, 0.058, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffbe32, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.MeshBasicMaterial({
+          color: 0xffbe32,
+          transparent: true,
+          opacity: 0.8,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
       );
       halo.position.copy(destination.clone().multiplyScalar(1.003));
       halo.lookAt(destination.clone().multiplyScalar(2));
@@ -290,14 +311,21 @@ const TripGlobe = ({
     const onPointerDown = (event: PointerEvent) => {
       pointerStart = { x: event.clientX, y: event.clientY };
       controls.autoRotate = false;
+      if (stateRef.current) {
+        stateRef.current.targetQuaternion = null;
+        stateRef.current.targetDistance = null;
+      }
     };
     const onPointerUp = (event: PointerEvent) => {
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 5) return;
       const bounds = renderer.domElement.getBoundingClientRect();
-      pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
+      pointer.set(
+        ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+        -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
+      );
       raycaster.setFromCamera(pointer, camera);
-      const hit = raycaster.intersectObjects(pins)[0];
-      if (hit) onSelectRef.current(hit.object.userData.index);
+      const hit = raycaster.intersectObjects([...pins, earth])[0];
+      if (hit && hit.object !== earth) onSelectRef.current(hit.object.userData.index);
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
@@ -317,13 +345,14 @@ const TripGlobe = ({
       frame = requestAnimationFrame(animate);
       const elapsed = time / 1000;
       clouds.rotation.y = elapsed * 0.006;
-      pins.forEach((pin, index) => {
-        const pulse = index === activeRef.current ? 1 + Math.sin(elapsed * 4) * 0.18 : 1;
+      pins.forEach((pin) => {
+        const pulse = pin.userData.index === activeRef.current ? 1 + Math.sin(elapsed * 4) * 0.18 : 1;
         pin.scale.setScalar(pulse);
       });
       if (stateRef.current?.targetQuaternion) {
         earthGroup.quaternion.slerp(stateRef.current.targetQuaternion, 0.045);
-        if (earthGroup.quaternion.angleTo(stateRef.current.targetQuaternion) < 0.004) stateRef.current.targetQuaternion = null;
+        if (earthGroup.quaternion.angleTo(stateRef.current.targetQuaternion) < 0.004)
+          stateRef.current.targetQuaternion = null;
       }
       if (stateRef.current?.targetDistance) {
         const currentDistance = camera.position.length();
@@ -359,155 +388,178 @@ const TripGlobe = ({
   useEffect(() => {
     const globeState = stateRef.current;
     if (!globeState) return;
-    globeState.pins.forEach((pin, index) => {
+    globeState.pins.forEach((pin) => {
       const material = pin.material as THREE.MeshBasicMaterial;
-      material.color.set(index === active ? 0xffffff : 0xffbe32);
+      material.color.set(pin.userData.index === active ? 0xffffff : 0xffbe32);
     });
-    globeState.arcs.forEach((arc, index) => {
+    globeState.arcs.forEach((arc) => {
       const material = arc.material as THREE.LineBasicMaterial;
-      material.opacity = index === active ? 0.95 : 0.22;
+      material.opacity = arc.userData.index === active ? 0.95 : 0.22;
     });
     if (active === null || !records[active]?.coordinates) return;
+    globeState.controls.reset();
     globeState.targetQuaternion = northUpOrientation(records[active].coordinates);
-    globeState.targetDistance = 5.25;
+    globeState.targetDistance = 6.8;
     globeState.controls.autoRotate = false;
-  }, [active, focusVersion, records]);
+  }, [active, focusVersion, records, dark]);
 
   useEffect(() => {
     if (resetVersion === 0) return;
     const globeState = stateRef.current;
     if (!globeState) return;
+    globeState.controls.reset();
     globeState.targetQuaternion = northUpOrientation(INITIAL_FOCUS);
     globeState.targetDistance = 7.4;
-    globeState.controls.autoRotate = true;
+    globeState.controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }, [resetVersion]);
 
-  return <div className={styles.globe} ref={mountRef} aria-label="Interactive realistic 3D Earth showing trip destinations" />;
+  if (unavailable) return <div className={styles.noGlobe}>{currentLang.destinations.noGlobe}</div>;
+  return (
+    <>
+      <div className={styles.globe} ref={mountRef} aria-label={currentLang.destinations.globe} />
+      <div className={styles.controls}>
+        <span>{currentLang.destinations.rotate}</span>
+        <i />
+        <span>{currentLang.destinations.zoom}</span>
+      </div>
+    </>
+  );
 };
 
 export default () => {
-  const { lang, mode } = useContext(RootContext);
+  const { lang, mode, currentLang } = useContext(RootContext);
   const dark = mode !== EThemes.light;
   const [active, setActive] = useState<number | null>(null);
   const [focusVersion, setFocusVersion] = useState(0);
   const [resetVersion, setResetVersion] = useState(0);
-  const [albums, setAlbums] = useState<AlbumNode[]>([]);
-  const [records, setRecords] = useState<TripRecord[]>([]);
-  const [albumLoading, setAlbumLoading] = useState(true);
+  const { data, isLoading: albumLoading, error, mutate } = useAlbums();
+  const trips = useMemo(() => recordsFromTravelAlbum(data ?? []), [data]);
+  const { data: records = trips } = useSWR(
+    trips.length ? ['trip-coordinates', trips] : null,
+    () => Promise.all(trips.map(geocodeDestination)),
+    { revalidateOnFocus: false },
+  );
   const [viewerVisible, setViewerVisible] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const selectTrip = useCallback((index: number) => {
+    setViewerIndex(0);
     setActive(index);
     setFocusVersion((version) => version + 1);
     setViewerVisible(false);
   }, []);
   const selected = active === null ? null : records[active];
-  const selectedAlbum = selected ? findAlbum(albums, selected.album) : undefined;
-  const remoteAlbumImages = selectedAlbum?.children
-    ?.filter((node) => node.type === 'file' && node.originPath)
-    .map((node) => node.originPath as string) || [];
-  const albumImages = remoteAlbumImages;
-
-  useEffect(() => {
-    let mounted = true;
-    fetch(ALBUMS_ENDPOINT)
-      .then((response) => {
-        if (!response.ok) throw new Error(`Album request failed: ${response.status}`);
-        return response.json();
-      })
-      .then(async (data) => {
-        const albumNodes = Array.isArray(data) ? data : [];
-        const travelRecords = recordsFromTravelAlbum(albumNodes);
-        const geocodedRecords = await Promise.all(travelRecords.map(geocodeDestination));
-        if (mounted) {
-          setAlbums(albumNodes);
-          setRecords(geocodedRecords);
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setAlbums([]);
-          setRecords([]);
-        }
-      })
-      .finally(() => {
-        if (mounted) setAlbumLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const resetGlobe = (event: React.MouseEvent<HTMLElement>) => {
-    const target = event.target as HTMLElement;
-    if (viewerVisible || target.closest('[class*="t-image-viewer"]') || target.closest('[data-destinations-interactive]')) return;
+  const selectedAlbum = selected ? findAlbum(data ?? [], selected.album) : undefined;
+  const albumImages =
+    selectedAlbum?.children
+      ?.filter((node) => node.type === 'file' && node.originPath)
+      .map((node) => node.originPath as string) || [];
+  const resetGlobe = () => {
     setActive(null);
     setViewerVisible(false);
     setResetVersion((version) => version + 1);
   };
 
   return (
-    <main className={`${styles.page} ${dark ? styles.dark : styles.light}`} onClick={resetGlobe}>
+    <main
+      className={`${styles.page} ${dark ? styles.dark : styles.light}`}
+      onClick={(event) => {
+        const target = event.target as HTMLElement;
+        if (!viewerVisible && !target.closest('[data-destinations-interactive]')) resetGlobe();
+      }}
+    >
       <section className={`${styles.hero} ${selected ? styles.hasAlbum : styles.noAlbum}`}>
         <div className={styles.intro}>
-          <div className={styles.destinationList} aria-label="Trip destinations" data-destinations-interactive>
-            {albumLoading && Array.from({ length: 4 }, (_, index) => (
-              <Skeleton
-                key={`destination-skeleton-${index}`}
-                className={styles.destinationSkeleton}
-                animation="gradient"
-                rowCol={[[
-                  { width: '18px', height: '10px' },
-                  { width: '46%', height: '18px', marginLeft: '10px' },
-                  { width: '42px', height: '10px', marginLeft: 'auto' },
-                ]]}
+          <div
+            className={styles.destinationList}
+            aria-label={currentLang.navigation.destinations}
+            data-destinations-interactive
+          >
+            {albumLoading &&
+              Array.from({ length: 4 }, (_, index) => (
+                <Skeleton
+                  key={`destination-skeleton-${index}`}
+                  className={styles.destinationSkeleton}
+                  animation="gradient"
+                  rowCol={[
+                    [
+                      { width: '18px', height: '10px' },
+                      { width: '46%', height: '18px', marginLeft: '10px' },
+                      { width: '42px', height: '10px', marginLeft: 'auto' },
+                    ],
+                  ]}
+                />
+              ))}
+            {!albumLoading && !records.length && (
+              <PageState
+                message={error ? currentLang.albums.loadError : currentLang.destinations.empty}
+                retry={error ? () => mutate() : undefined}
               />
-            ))}
-            {!albumLoading && records.map((trip, index) => (
-              <button
-                type="button"
-                key={`${trip.date}-${trip.destination}`}
-                className={`${styles.destinationItem} ${active === index ? styles.active : ''}`}
-                onClick={() => selectTrip(index)}
-              >
-                <span>{(index + 1).toString().padStart(2, '0')}</span>
-                <span className={styles.destinationMeta}>
-                  <strong>{trip.destination}</strong>
-                  {trip.country && <small>{trip.country}</small>}
-                </span>
-                <time>{new Date(`${trip.date}T00:00:00`).toLocaleDateString(lang === ELang.zhCN ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'short' })}</time>
-              </button>
-            ))}
+            )}
+            {!albumLoading &&
+              records.map((trip, index) => (
+                <button
+                  type="button"
+                  key={`${trip.date}-${trip.destination}`}
+                  className={`${styles.destinationItem} ${active === index ? styles.active : ''}`}
+                  aria-pressed={index === active}
+                  onClick={() => selectTrip(index)}
+                >
+                  <span>{(index + 1).toString().padStart(2, '0')}</span>
+                  <span className={styles.destinationMeta}>
+                    <strong>{trip.destination}</strong>
+                    {trip.country && <small>{trip.country}</small>}
+                  </span>
+                  <time>
+                    {new Date(`${trip.date}T00:00:00`).toLocaleDateString(lang === ELang.zhCN ? 'zh-CN' : 'en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                    })}
+                  </time>
+                </button>
+              ))}
           </div>
         </div>
         <div className={styles.globeWrap} data-destinations-interactive>
-          <TripGlobe active={active} dark={dark} records={records} focusVersion={focusVersion} resetVersion={resetVersion} onSelect={selectTrip} />
-          <div className={styles.controls}><span>DRAG TO ORBIT</span><i /><span>SCROLL TO ZOOM</span></div>
+          <TripGlobe
+            active={active}
+            dark={dark}
+            records={records}
+            focusVersion={focusVersion}
+            resetVersion={resetVersion}
+            onSelect={selectTrip}
+          />
         </div>
         {selected && (
           <aside className={styles.albumPanel} aria-live="polite" data-destinations-interactive>
             <div className={styles.albumHeading}>
               <strong>{selected.destination}</strong>
+              <button type="button" aria-label={currentLang.common.close} onClick={resetGlobe}>
+                <CloseIcon />
+              </button>
             </div>
-            {albumLoading && <div className={styles.albumStatus}>Loading photos…</div>}
-            {!albumLoading && albumImages.length === 0 && <div className={styles.albumStatus}>No photos found</div>}
+            {!albumLoading && albumImages.length === 0 && (
+              <div className={styles.albumStatus}>{currentLang.albums.noPhotos}</div>
+            )}
             {albumImages.length > 0 && (
               <div className={styles.albumGrid}>
                 {albumImages.slice(0, 3).map((src, index) => (
-                  <Image
+                  <button
+                    type="button"
                     key={src}
-                    src={src}
-                    alt={`${selected.destination} trip ${index + 1}`}
-                    fit="cover"
-                    lazy
                     className={styles.albumImage}
                     onClick={() => {
                       setViewerIndex(index);
                       setViewerVisible(true);
                     }}
-                  />
+                  >
+                    <Image src={src} alt={`${selected.destination} ${index + 1}`} fit="cover" lazy />
+                  </button>
                 ))}
-                {albumImages.length > 3 && <span className={styles.morePhotos}>+{albumImages.length - 3} photos</span>}
+                {albumImages.length > 3 && (
+                  <span className={styles.morePhotos}>
+                    +{albumImages.length - 3} {currentLang.destinations.photos}
+                  </span>
+                )}
               </div>
             )}
             <ImageViewer
@@ -515,6 +567,7 @@ export default () => {
               index={viewerIndex}
               visible={viewerVisible}
               trigger={() => null}
+              closeOnOverlay
               zIndex={10000}
               onIndexChange={(index) => setViewerIndex(index)}
               onClose={() => setViewerVisible(false)}
@@ -522,7 +575,6 @@ export default () => {
           </aside>
         )}
       </section>
-
     </main>
   );
 };

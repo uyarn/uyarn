@@ -10,19 +10,18 @@ export enum ELang {
 }
 
 function useLang() {
-  const [lang, setLang] = useState<ELang | undefined>(ELang.enUS);
-  const [currentText, setCurrentText] = useState<Record<string, any>>(en);
+  const [lang, setLang] = useState(() => (localStorage.getItem('language') === ELang.zhCN ? ELang.zhCN : ELang.enUS));
 
   useEffect(() => {
-    const text = lang === ELang.zhCN ? cn : en;
-    setCurrentText(text);
-    document.documentElement.lang = lang || ELang.enUS;
+    document.documentElement.lang = lang;
+    localStorage.setItem('language', lang);
   }, [lang]);
 
+  const currentLang: Record<string, any> = lang === ELang.zhCN ? cn : en;
   return {
     lang,
     setLang,
-    currentLang: currentText,
+    currentLang,
   };
 }
 

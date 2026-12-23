@@ -1,17 +1,115 @@
-@media only screen and (min-width: 768px) {
-  .desktop-view {
-    display: block;
+.t-layout__header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--td-shadow-inset-bottom);
+}
+
+.site-header,
+.site-actions,
+#site-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-header {
+  position: relative;
+  height: 100%;
+  max-width: 1320px;
+  padding: 0 clamp(12px, 3vw, 40px);
+  margin: auto;
+}
+
+.site-actions {
+  margin-left: auto;
+}
+
+.site-header a,
+.site-header button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--td-radius-medium);
+  color: inherit;
+  background: transparent;
+  text-decoration: none;
+  font-size: 19px;
+  min-width: 40px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.site-header .site-logo {
+  font-size: 50px;
+  margin-right: 16px;
+}
+.site-header .menu-toggle {
+  display: none;
+}
+#site-nav a {
+  padding: 0 14px;
+  font-size: 14px;
+  min-height: 36px;
+}
+.site-header a:hover,
+.site-header button:hover {
+  background: var(--td-bg-color-container-hover);
+}
+#site-nav a.active {
+  background: var(--td-brand-color);
+  color: #241b05;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .site-header .menu-toggle {
+    display: grid;
+    order: 1;
   }
-  .mobile-view {
+  .site-header .site-logo {
+    margin-right: 0;
+  }
+  #site-nav {
+    position: absolute;
     display: none;
+    right: 12px;
+    top: calc(100% + 6px);
+    width: 184px;
+    padding: 6px;
+    border-radius: var(--td-radius-large);
+    background: var(--td-bg-color-container);
+    box-shadow: var(--td-shadow-2);
+  }
+  #site-nav.is-open {
+    display: grid;
+  }
+  #site-nav a {
+    min-height: 44px;
+    justify-content: start;
   }
 }
 
-@media only screen and (max-width: 767px) {
-  .desktop-view {
+body .t-image-viewer-preview-image .t-image-viewer__modal-mask {
+  background: rgb(0 0 0 / 90%);
+}
+
+@media (max-width: 600px) {
+  body .t-image-viewer-preview-image .t-image-viewer__modal-header {
     display: none;
   }
-  .mobile-view {
-    display: block;
+  body .t-image-viewer-preview-image .t-image-viewer__modal-index {
+    top: 24px;
+  }
+  body .t-image-viewer-preview-image .t-image-viewer__modal-icon.t-image-viewer__modal-close-bt {
+    top: 16px;
+    right: 12px;
+  }
+  body .t-image-viewer-preview-image .t-image-viewer__modal-icon.t-image-viewer__modal-prev-bt {
+    left: 8px;
+  }
+  body .t-image-viewer-preview-image .t-image-viewer__modal-icon.t-image-viewer__modal-next-bt {
+    right: 8px;
   }
 }

@@ -1,25 +1,38 @@
 .pagePostContent {
-  padding: 20px 10%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  max-width: 100%;
+  width: min(1040px, 100%);
+  align-self: flex-start;
+  margin: 8px auto 24px;
+  overflow-wrap: anywhere;
 }
 
-:global(.notion) {
+.pagePostContent > a {
+  margin: 0 16px 8px;
+}
+.pagePostContent :global(.notion) {
   width: 100%;
-  font-size: 14px;
-  --bg-color: var(--td-bg-color-container) !important;
+  font-size: 16px;
+  --bg-color: var(--td-bg-color-container);
 }
 
-:global(.notion-text) {
-  font-size: 14px;
+.pagePostContent :global(.notion-text) {
+  font-size: 16px;
+  line-height: 1.8;
 }
-
-:global(.notion-page.notion-full-page) {
-  padding-bottom: 20px;
+.pagePostContent :global(.notion-page.notion-full-page) {
+  padding-bottom: 36px;
 }
-
-:global(.notion-page-content-inner > .notion-blank:not(:has(~ :not(.notion-blank)))) {
+.pagePostContent :global(.notion-page-content-inner) {
+  min-width: 0;
+}
+.pagePostContent :global(.notion-page-content-inner > .notion-blank:not(:has(~ :not(.notion-blank)))) {
   display: none;
+}
+
+@media (max-width: 600px) {
+  .pagePostContent :global(.notion-page) {
+    padding-inline: 18px;
+  }
+  .pagePostContent :global(.notion-title) {
+    font-size: 28px;
+  }
 }

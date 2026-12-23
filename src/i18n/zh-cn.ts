@@ -1,5 +1,14 @@
 export default {
+  common: {
+    retry: '重试',
+    loading: '加载中…',
+    unavailable: '页面暂时无法显示',
+    back: '返回文章列表',
+    close: '关闭',
+  },
   navigation: {
+    menu: '菜单',
+    theme: '深色模式',
     about: '关于',
     posts: '文章',
     albums: '相册',
@@ -16,9 +25,22 @@ export default {
     tags: ['足球', '利物浦', '特斯拉', '周末家庭厨师'],
   },
   posts: {
+    loadError: '文章列表加载失败',
+    contentLoadError: '文章加载失败',
+    empty: '暂无文章',
     viewDetail: '查看详情',
   },
+  destinations: {
+    empty: '暂无旅行记录',
+    rotate: '拖动旋转',
+    zoom: '滚轮或双指缩放',
+    globe: '交互式地球',
+    noGlobe: '无法显示地球，请选择目的地查看照片。',
+    photos: '张照片',
+  },
   albums: {
+    empty: '暂无相册',
+    noPhotos: '暂无照片',
     title: '相册',
     loadError: '相册加载失败，请稍后重试',
     contentLoadError: '相册内容加载失败，请稍后重试',

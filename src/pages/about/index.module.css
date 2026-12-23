@@ -1,23 +1,26 @@
 .pageAbout {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  margin: 32px auto;
+  font-size: 15px;
+  line-height: 1.65;
 }
-
 .pageAbout p {
   display: flex;
   align-items: center;
-  justify-content: center;
+  margin: 16px 0;
+  gap: 10px;
+}
+.pageAbout svg {
+  flex: none;
 }
 .pageAboutName {
-  font: var(--td-font-title-medium);
-  font-weight: 600;
+  margin: 0 0 28px;
+  font-size: 30px;
+  line-height: 1.3;
+  text-align: center;
 }
-
 .prefixIcon {
   font-size: 20px;
-  color: var(--td-brand-color);
-  margin: 0 var(--td-comp-margin-s);
+  color: var(--accent-text);
 }

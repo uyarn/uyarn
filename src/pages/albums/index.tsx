@@ -1,55 +1,28 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { Space, Image, Typography } from 'tdesign-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { Image } from 'tdesign-react';
+import { Link } from 'react-router-dom';
 import RootContext from '@/layouts/rootContext';
+import PageState from '@/layouts/PageState';
+import useAlbums from '@/requests/query-albums';
+import styles from './index.module.css';
 
 export default () => {
-  const [album, setAlbum] = useState<Array<any>>([]);
-  const [hasError, setHasError] = useState(false);
+  const { data, isLoading, error, mutate } = useAlbums();
   const { currentLang } = useContext(RootContext);
-  const navigate = useNavigate();
+  const albums = data?.filter(({ name }) => name.toLowerCase() !== 'travel');
 
-  function handleClick(link: string) {
-    navigate(link);
-  }
-  useEffect(() => {
-    const getAlbums = async () => {
-      try {
-        const res = await fetch('https://1251590861-3vml8627u8.ap-shanghai.tencentscf.com/images');
-        if (!res.ok) {
-          throw new Error(`Failed to fetch albums: ${res.status}`);
-        }
-
-        const images = await res.json();
-        setAlbum(
-          Array.isArray(images)
-            ? images.filter((albumItem) => albumItem.name?.toLowerCase() !== 'travel')
-            : [],
-        );
-      } catch {
-        setAlbum([]);
-        setHasError(true);
-      }
-    };
-    getAlbums();
-  }, []);
+  if (isLoading) return <PageState />;
+  if (error && !data) return <PageState message={currentLang.albums.loadError} retry={() => mutate()} />;
+  if (!albums?.length) return <PageState message={currentLang.albums.empty} />;
 
   return (
-    <div className="pages-album">
-      {hasError && <Typography.Text theme="error">{currentLang.albums.loadError}</Typography.Text>}
-      <Space breakLine size={24} style={{ justifyContent: 'center' }}>
-        {album?.map?.((i) => (
-          <Space direction="vertical" key={i.Preview} align="center" style={{ cursor: 'pointer' }}>
-            <Image
-              src={i.Preview}
-              style={{ width: 240, height: 240 }}
-              fit="contain"
-              onClick={() => handleClick(`/albums/${i.name}`)}
-            />
-            <Typography.Text>{i.name}</Typography.Text>
-          </Space>
-        ))}
-      </Space>
+    <div className={`${styles.gallery} ${styles.overview}`}>
+      {albums.map((album) => (
+        <Link className={styles.tile} key={album.name} to={`/albums/${encodeURIComponent(album.name)}`}>
+          <Image src={album.Preview} alt="" fit="cover" />
+          <span>{album.name}</span>
+        </Link>
+      ))}
     </div>
   );
 };

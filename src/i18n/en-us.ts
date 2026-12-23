@@ -1,5 +1,14 @@
 export default {
+  common: {
+    retry: 'Try again',
+    loading: 'Loading…',
+    unavailable: 'This page could not be displayed.',
+    back: 'Back to posts',
+    close: 'Close',
+  },
   navigation: {
+    menu: 'Menu',
+    theme: 'Dark mode',
     about: 'About',
     posts: 'Posts',
     albums: 'Albums',
@@ -16,9 +25,22 @@ export default {
     tags: ['Soccer', 'Liverpool', 'Tesla', 'Weekend Cook'],
   },
   posts: {
-    viewDetail: 'View Detail',
+    loadError: 'Could not load posts.',
+    contentLoadError: 'Could not load this post.',
+    empty: 'No posts yet.',
+    viewDetail: 'Read post',
+  },
+  destinations: {
+    empty: 'No trips yet.',
+    rotate: 'Drag to rotate',
+    zoom: 'Scroll or pinch to zoom',
+    globe: 'Interactive globe',
+    noGlobe: '3D view unavailable. Select a destination to see photos.',
+    photos: 'more',
   },
   albums: {
+    empty: 'No albums yet.',
+    noPhotos: 'No photos yet.',
     title: 'Albums',
     loadError: 'Failed to load albums. Please try again later.',
     contentLoadError: 'Failed to load album content. Please try again later.',
