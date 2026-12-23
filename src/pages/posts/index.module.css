@@ -35,8 +35,8 @@
 
 .card .cover {
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  height: 240px;
+  flex-shrink: 0;
 }
 .body {
   padding: 18px;
