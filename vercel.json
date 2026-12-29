@@ -1,6 +1,5 @@
 {
-  "rewrites": [
-    {"source": "/projects/jinshan", "destination": "/projects/jinshan/index.html"},
+  "rewrites":  [
     {"source": "/(.*)", "destination": "/"}
   ]
 }

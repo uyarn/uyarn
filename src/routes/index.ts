@@ -54,6 +54,11 @@ const routes: IRouter[] = [
     Component: lazy(() => import('@/pages/tools/index')),
   },
   {
+    path: '/projects/jinshan',
+    visibility: false,
+    Component: lazy(() => import('@/pages/projects/jinshan/index')),
+  },
+  {
     path: '*',
     visibility: false,
     Component: lazy(() => import('@/pages/not-found/index')),

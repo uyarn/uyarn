@@ -1,0 +1,7 @@
+.frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--td-comp-size-xxxl));
+  height: calc(100dvh - var(--td-comp-size-xxxl));
+  border: 0;
+}

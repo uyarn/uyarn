@@ -24,22 +24,7 @@ export default (params) => {
       },
     },
 
-    plugins: [
-      {
-        name: 'jinshan-route',
-        configureServer(server) {
-          server.middlewares.use((req, _res, next) => {
-            const [pathname, query] = (req.url || '').split('?');
-            if (pathname === '/projects/jinshan' || pathname === '/projects/jinshan/') {
-              req.url = `/projects/jinshan/index.html${query ? `?${query}` : ''}`;
-            }
-            next();
-          });
-        },
-      },
-      svgr(),
-      react(),
-    ],
+    plugins: [svgr(), react()],
 
     optimizeDeps: {
       exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
