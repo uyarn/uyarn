@@ -1,38 +1,191 @@
 .pagePostContent {
-  width: min(1040px, 100%);
+  --gutter: clamp(20px, 5vw, 56px);
+  --cover-height: clamp(148px, 26vw, 280px);
+  width: min(1000px, calc(100% - 32px));
   align-self: flex-start;
-  margin: 8px auto 24px;
+  margin: 12px auto 40px;
   overflow-wrap: anywhere;
 }
 
 .pagePostContent > a {
-  margin: 0 16px 8px;
-}
-.pagePostContent :global(.notion) {
-  width: 100%;
-  font-size: 16px;
-  --bg-color: var(--td-bg-color-container);
+  margin-bottom: 8px;
 }
 
-.pagePostContent :global(.notion-text) {
-  font-size: 16px;
-  line-height: 1.8;
+.pagePostContent :global(.notion-app) {
+  --bg-color: var(--td-bg-color-container);
+  --fg-color: var(--td-text-color-primary);
+  --bg-color-1: var(--td-bg-color-secondarycontainer);
+  min-height: 0;
+  border-radius: 16px;
+  box-shadow: var(--td-shadow-1);
+  font-size: clamp(16px, 1.5vw, 17px);
+  line-height: 1.85;
 }
+
+.pagePostContent :global(.notion-frame) {
+  padding: 0;
+}
+
+.pagePostContent :global(.notion-page-scroller) {
+  min-height: 0;
+}
+
+/* Notion fixes all three cover dimensions to 30vh, including on phones. */
+.pagePostContent :global(.notion-page-cover-wrapper),
+.pagePostContent :global(.notion-page-cover-wrapper :is(span, img)) {
+  height: var(--cover-height) !important;
+  min-height: var(--cover-height) !important;
+  max-height: var(--cover-height) !important;
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;
+}
+
 .pagePostContent :global(.notion-page.notion-full-page) {
-  padding-bottom: 36px;
+  width: calc(740px + 2 * var(--gutter));
+  margin-top: 0 !important;
+  padding: clamp(28px, 4vw, 48px) var(--gutter) clamp(40px, 6vw, 76px);
 }
+
+.pagePostContent :global(.notion-page.notion-full-width) {
+  width: 100%;
+}
+
+.pagePostContent :global(.notion-page .notion-page-icon-hero) {
+  position: relative;
+  inset: auto;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 18px;
+}
+
+.pagePostContent :global(.notion-page-has-cover .notion-page-icon-hero) {
+  margin-top: calc(-28px - clamp(28px, 4vw, 48px));
+}
+
+.pagePostContent :global(.notion-page-icon-hero.notion-page-icon-span .notion-page-icon) {
+  font-size: 50px;
+}
+
+.pagePostContent :global(.notion-title) {
+  margin: 0 0 20px;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pagePostContent :global(.notion-collection-row) {
+  border: 0;
+  margin: -8px 0 16px;
+  padding: 0;
+}
+
+.pagePostContent :global(.notion-collection-row-body) {
+  flex-flow: row wrap;
+  gap: 4px 24px;
+}
+
+.pagePostContent :global(.notion-collection-row-property .notion-collection-column-title) {
+  width: auto;
+  padding-left: 0;
+}
+
+.pagePostContent :global(.notion-collection-row-value) {
+  min-width: 0;
+  color: var(--td-text-color-secondary);
+}
+
+.pagePostContent :global(.notion-page-content)::before {
+  content: '';
+  width: 44px;
+  height: 4px;
+  margin-bottom: 24px;
+  border-radius: 2px;
+  background: var(--td-brand-color);
+}
+
 .pagePostContent :global(.notion-page-content-inner) {
   min-width: 0;
 }
+
+.pagePostContent :global(.notion-page-content-inner > .notion-text) {
+  padding: 0;
+  margin: 0 0 1em;
+}
+
 .pagePostContent :global(.notion-page-content-inner > .notion-blank:not(:has(~ :not(.notion-blank)))) {
   display: none;
 }
 
+.pagePostContent :global(.notion-h) {
+  padding: 0;
+  margin: 1.3em 0 0.6em;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+
+.pagePostContent :global(.notion-h:first-child) {
+  margin-top: 0;
+}
+
+.pagePostContent :global(.notion-h1) {
+  font-size: 1.65em;
+}
+
+.pagePostContent :global(.notion-h2) {
+  font-size: 1.38em;
+}
+
+.pagePostContent :global(.notion-h3) {
+  font-size: 1.15em;
+}
+
+.pagePostContent :global(.notion-quote) {
+  box-sizing: border-box;
+  margin: 0.4em 0 1.3em;
+  padding: 0.8em 1.2em;
+  border-left-color: var(--td-brand-color);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--td-brand-color) 8%, var(--bg-color));
+  font-size: 1em;
+}
+
+.pagePostContent :global(.notion-link) {
+  opacity: 1;
+  border-bottom-color: var(--td-brand-color);
+}
+
+.pagePostContent :global(.notion-link:hover) {
+  color: var(--accent-text);
+}
+
+.pagePostContent :global(.notion .notion-code) {
+  margin: 0.5em 0 1.5em;
+  padding: 1.25em;
+  border-radius: 12px;
+  line-height: 1.65;
+  background: #202329;
+  color: #eee;
+}
+
+.pagePostContent :global(.notion-asset-wrapper-image img:not(.medium-zoom-image--opened)) {
+  border-radius: 10px;
+}
+
 @media (max-width: 600px) {
-  .pagePostContent :global(.notion-page) {
-    padding-inline: 18px;
+  .pagePostContent {
+    width: 100%;
+    margin: 0 auto 16px;
   }
-  .pagePostContent :global(.notion-title) {
-    font-size: 28px;
+
+  .pagePostContent > a {
+    margin: 4px 16px;
+  }
+
+  .pagePostContent :global(.notion-app),
+  .pagePostContent :global(.notion-page-cover-wrapper) {
+    border-radius: 0;
+    box-shadow: none;
   }
 }
