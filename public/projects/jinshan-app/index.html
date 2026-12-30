@@ -1,7 +1,32 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="data:,"><title>潮州市金山中学 · 桥东校区 | 3D 校园</title>  <script type="module" crossorigin src="/projects/jinshan-app/assets/index-Bla3QShh.js"></script>
-  <link rel="stylesheet" crossorigin href="/projects/jinshan-app/assets/index-BlA53gN0.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="icon" href="data:,"><title>潮州市金山中学 · 桥东校区 | 3D 校园</title>
+<script>
+  (function () {
+    function warn(text) {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { warn(text); });
+        return;
+      }
+      var message = document.getElementById('status');
+      if (!message || message.parentNode.hidden) return;
+      var retry = document.getElementById('retry');
+      retry.onclick = function () { location.reload(); };
+      message.textContent = text;
+      retry.hidden = false;
+    }
+    var timer = setTimeout(function () {
+      warn('加载时间较长，可以继续等待或重试。');
+    }, 15000);
+    window.addEventListener('error', function (event) {
+      if (event.target !== window && event.target.tagName !== 'SCRIPT') return;
+      clearTimeout(timer);
+      warn('校园启动失败，请检查网络或换用系统浏览器。');
+    }, true);
+  })();
+</script>
+  <script type="module" crossorigin src="./assets/index-DM_G0hsf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BxuYHFQ5.css">
 </head>
 <body>
 <main id="stage"></main>
@@ -10,4 +35,8 @@
 <div id="hoverPlace" hidden></div><div id="veil"></div>
 <div id="side"></div>
 <div id="instructions"><b>点击校园任意位置进入</b><span>拖动旋转　·　滚轮缩放</span></div>
-<div id="loading">正在构建…</div></body></html>
+<div id="loading" role="status">
+  <span id="status">正在加载校园…</span>
+  <button id="retry" hidden>重新加载</button>
+</div>
+</body></html>
